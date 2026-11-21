@@ -17,6 +17,8 @@ import {
   CreditCard,
   ArrowRight,
   Edit3,
+  PackagePlus,
+  Check,
 } from "lucide-react"
 import StateContext from "../../../StateContext"
 import DispatchContext from "../../../DispatchContext"
@@ -34,6 +36,18 @@ export default function CompactSalesModal({ onSaleComplete }) {
   const [invoice, setInvoice] = useState([])
   const [isSearching, setIsSearching] = useState(false)
   const [saving, setSaving] = useState(false)
+
+  // --- INLINE QUICK-ADD PRODUCT STATE ---
+  const [showQuickAdd, setShowQuickAdd] = useState(false)
+  const [quickSaving, setQuickSaving] = useState(false)
+  const [quickProduct, setQuickProduct] = useState({
+    name: "",
+    sellingPrice: "",
+    costPrice: "",
+    initialStock: "10",
+    unitType: "Pieces",
+    category: "General",
+  })
 
   // Mobile Active Tab: 'basket' | 'payment'
   const [mobileTab, setMobileTab] = useState("basket")
@@ -53,6 +67,7 @@ export default function CompactSalesModal({ onSaleComplete }) {
   const [paymentMethod, setPaymentMethod] = useState("Cash")
 
   const inputRef = useRef(null)
+  const quickNameRef = useRef(null)
 
   // Confirm before closing if the basket contains unsaved items
   const handleCloseModal = () => {
@@ -63,6 +78,106 @@ export default function CompactSalesModal({ onSaleComplete }) {
       if (!confirmed) return
     }
     appDispatch({ type: "closeSalesModal" })
+  }
+
+  // Open Quick Add drawer pre-filled with whatever the cashier typed in the search bar
+  const openQuickAddDrawer = (prefillName = "") => {
+    setQuickProduct({
+      name: prefillName.trim(),
+      sellingPrice: "",
+      costPrice: "",
+      initialStock: "10",
+      unitType: "Pieces",
+      category: "General",
+    })
+    setSuggestions([])
+    setShowQuickAdd(true)
+    setTimeout(() => quickNameRef.current?.focus(), 60)
+  }
+
+  // Save new product to catalog + opening stock at current counter and immediately add to basket
+  const handleQuickCreateProduct = async e => {
+    e.preventDefault()
+    if (quickSaving) return
+
+    const cleanName = String(quickProduct.name || "").trim()
+    const sellingPrice = parseFloat(quickProduct.sellingPrice)
+
+    if (!cleanName) {
+      appDispatch({
+        type: "addFlashMessage",
+        payload: { type: "error", msg: "Product name is required." },
+      })
+      return
+    }
+
+    if (isNaN(sellingPrice) || sellingPrice < 0) {
+      appDispatch({
+        type: "addFlashMessage",
+        payload: { type: "error", msg: "Enter a valid selling price." },
+      })
+      return
+    }
+
+    if (!selectedLocationId) {
+      appDispatch({
+        type: "addFlashMessage",
+        payload: {
+          type: "error",
+          msg: "Select a store branch/location first.",
+        },
+      })
+      return
+    }
+
+    setQuickSaving(true)
+    try {
+      const openingStock = Math.max(
+        1,
+        parseFloat(quickProduct.initialStock) || 1,
+      )
+
+      const response = await Axios.post(
+        `${appState.backendURL}/products/create`,
+        {
+          token: appState.user?.token,
+          locationId: selectedLocationId,
+          name: cleanName,
+          sellingPrice,
+          costPrice: Math.max(0, parseFloat(quickProduct.costPrice) || 0),
+          initialStock: openingStock,
+          unitType: quickProduct.unitType || "Pieces",
+          category: quickProduct.category || "General",
+        },
+      )
+
+      const created = response.data
+      if (created && created._id) {
+        addToInvoice(created)
+        setShowQuickAdd(false)
+        appDispatch({
+          type: "addFlashMessage",
+          payload: {
+            type: "success",
+            msg: `"${created.name}" registered & added to basket!`,
+          },
+        })
+      }
+    } catch (err) {
+      console.error("Quick product creation failed:", err)
+      appDispatch({
+        type: "addFlashMessage",
+        payload: {
+          type: "error",
+          msg:
+            err.response?.data?.message ||
+            err.response?.data?.msg ||
+            "Could not register product. Check permissions or SKU.",
+        },
+      })
+    } finally {
+      setQuickSaving(false)
+    }
   }
 
   // --- 1. FETCH PRIMARY STORE LOCATIONS ---
@@ -225,7 +340,6 @@ export default function CompactSalesModal({ onSaleComplete }) {
     inputRef.current?.focus()
   }
 
-  // Supports editing product name, direct quantity input (including temporary empty string while typing), and price
   const updateItem = (id, field, value) => {
     setInvoice(prev =>
       prev.map(item => {
@@ -248,7 +362,6 @@ export default function CompactSalesModal({ onSaleComplete }) {
     )
   }
 
-  // Ensure quantity defaults back to 1 if left blank or 0 on blur
   const normalizeItemQty = id => {
     setInvoice(prev =>
       prev.map(item => {
@@ -373,7 +486,6 @@ export default function CompactSalesModal({ onSaleComplete }) {
         },
       })
 
-      // Close modal directly without unsaved-sale prompt since sale succeeded
       appDispatch({ type: "closeSalesModal" })
 
       if (typeof onSaleComplete === "function") {
@@ -497,30 +609,213 @@ export default function CompactSalesModal({ onSaleComplete }) {
               mobileTab === "basket" ? "flex" : "hidden md:flex"
             }`}
           >
-            {/* SEARCH BAR */}
+            {/* SEARCH BAR + QUICK ADD BUTTON */}
             <div className="p-3 sm:p-4 relative shrink-0">
-              <Search
-                className="absolute left-6 sm:left-7 top-6 sm:top-7 text-gray-400 pointer-events-none"
-                size={16}
-              />
-              <input
-                ref={inputRef}
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Scan barcode or type product name..."
-                className="w-full pl-9 sm:pl-10 pr-9 sm:pr-10 py-2.5 bg-white border border-gray-200 rounded-xl text-base sm:text-xs font-semibold text-gray-900 placeholder:text-gray-400 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 shadow-sm"
-              />
-              {isSearching && (
-                <Loader2
-                  className="absolute right-6 sm:right-7 top-6 sm:top-7 text-indigo-600 animate-spin"
-                  size={15}
-                />
-              )}
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Search
+                    className="absolute left-3.5 top-3 text-gray-400 pointer-events-none"
+                    size={16}
+                  />
+                  <input
+                    ref={inputRef}
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Scan barcode or type product name..."
+                    className="w-full pl-9 pr-9 py-2.5 bg-white border border-gray-200 rounded-xl text-base sm:text-xs font-semibold text-gray-900 placeholder:text-gray-400 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 shadow-sm"
+                  />
+                  {isSearching && (
+                    <Loader2
+                      className="absolute right-3 top-3 text-indigo-600 animate-spin"
+                      size={15}
+                    />
+                  )}
+                </div>
+
+                {/* Quick-Add Unregistered Product Trigger */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    showQuickAdd
+                      ? setShowQuickAdd(false)
+                      : openQuickAddDrawer(query)
+                  }
+                  title="Quick-register a new product without losing this basket"
+                  className={`px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition shrink-0 shadow-sm active:scale-95 ${
+                    showQuickAdd
+                      ? "bg-indigo-600 text-white border-indigo-600"
+                      : "bg-white hover:bg-indigo-50 text-indigo-700 border-indigo-200"
+                  }`}
+                >
+                  <PackagePlus size={15} />
+                  <span>{showQuickAdd ? "Cancel" : "+ New Item"}</span>
+                </button>
+              </div>
+
+              {/* INLINE QUICK-ADD PRODUCT FORM */}
+              <AnimatePresence>
+                {showQuickAdd && (
+                  <motion.form
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    onSubmit={handleQuickCreateProduct}
+                    className="mt-2.5 bg-white border border-indigo-200 rounded-xl p-3.5 shadow-lg overflow-hidden space-y-3"
+                  >
+                    <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                      <span className="text-[11px] font-extrabold text-indigo-700 uppercase tracking-wider flex items-center gap-1.5">
+                        <PackagePlus size={13} /> Quick Register & Add to Basket
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowQuickAdd(false)}
+                        className="text-gray-400 hover:text-gray-600 p-0.5"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="sm:col-span-2">
+                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
+                          Product Name *
+                        </label>
+                        <input
+                          ref={quickNameRef}
+                          required
+                          type="text"
+                          value={quickProduct.name}
+                          onChange={e =>
+                            setQuickProduct(prev => ({
+                              ...prev,
+                              name: e.target.value,
+                            }))
+                          }
+                          placeholder="e.g. Golden Penny Spaghetti 500g"
+                          className="w-full px-3 py-2 bg-gray-50 focus:bg-white border border-gray-200 focus:border-indigo-500 rounded-lg text-base sm:text-xs font-semibold text-gray-900 outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
+                          Selling Price (₦) *
+                        </label>
+                        <input
+                          required
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={quickProduct.sellingPrice}
+                          onChange={e =>
+                            setQuickProduct(prev => ({
+                              ...prev,
+                              sellingPrice: e.target.value,
+                            }))
+                          }
+                          placeholder="0.00"
+                          className="w-full px-3 py-2 bg-gray-50 focus:bg-white border border-gray-200 focus:border-indigo-500 rounded-lg text-base sm:text-xs font-bold text-gray-900 outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
+                          Opening Stock Qty *
+                        </label>
+                        <input
+                          required
+                          type="number"
+                          min="1"
+                          step="any"
+                          value={quickProduct.initialStock}
+                          onChange={e =>
+                            setQuickProduct(prev => ({
+                              ...prev,
+                              initialStock: e.target.value,
+                            }))
+                          }
+                          placeholder="10"
+                          className="w-full px-3 py-2 bg-gray-50 focus:bg-white border border-gray-200 focus:border-indigo-500 rounded-lg text-base sm:text-xs font-bold text-gray-900 outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
+                          Cost Price (Optional)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={quickProduct.costPrice}
+                          onChange={e =>
+                            setQuickProduct(prev => ({
+                              ...prev,
+                              costPrice: e.target.value,
+                            }))
+                          }
+                          placeholder="0.00"
+                          className="w-full px-3 py-2 bg-gray-50 focus:bg-white border border-gray-200 focus:border-indigo-500 rounded-lg text-base sm:text-xs font-semibold text-gray-900 outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
+                          Unit Type
+                        </label>
+                        <select
+                          value={quickProduct.unitType}
+                          onChange={e =>
+                            setQuickProduct(prev => ({
+                              ...prev,
+                              unitType: e.target.value,
+                            }))
+                          }
+                          className="w-full px-3 py-2 bg-gray-50 focus:bg-white border border-gray-200 focus:border-indigo-500 rounded-lg text-base sm:text-xs font-semibold text-gray-900 outline-none"
+                        >
+                          <option value="Pieces">Pieces</option>
+                          <option value="Cartons">Cartons</option>
+                          <option value="Packs">Packs</option>
+                          <option value="Bags">Bags</option>
+                          <option value="Kg">Kg</option>
+                          <option value="Bottles">Bottles</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowQuickAdd(false)}
+                        className="px-3 py-2 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-100 transition"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={quickSaving}
+                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50 transition"
+                      >
+                        {quickSaving ? (
+                          <>
+                            <Loader2 size={13} className="animate-spin" />
+                            <span>Saving...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Check size={14} />
+                            <span>Save & Add to Basket</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </motion.form>
+                )}
+              </AnimatePresence>
 
               {/* SEARCH SUGGESTIONS DROPDOWN */}
               <AnimatePresence>
-                {suggestions.length > 0 && (
+                {!showQuickAdd && suggestions.length > 0 && (
                   <motion.div
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -570,6 +865,32 @@ export default function CompactSalesModal({ onSaleComplete }) {
                     ))}
                   </motion.div>
                 )}
+
+                {/* ZERO-RESULTS QUICK-CREATE PROMPT */}
+                {!showQuickAdd &&
+                  !isSearching &&
+                  query.trim().length >= 2 &&
+                  suggestions.length === 0 && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      className="absolute left-3 right-3 sm:left-4 sm:right-4 mt-1.5 bg-white border border-indigo-200 shadow-xl rounded-xl z-50 p-3 flex items-center justify-between gap-2"
+                    >
+                      <span className="text-xs text-gray-600 truncate">
+                        No product found for{" "}
+                        <strong className="text-gray-900">"{query}"</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openQuickAddDrawer(query)}
+                        className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 transition"
+                      >
+                        <Plus size={13} />
+                        <span>Register & Add</span>
+                      </button>
+                    </motion.div>
+                  )}
               </AnimatePresence>
             </div>
 
@@ -585,7 +906,14 @@ export default function CompactSalesModal({ onSaleComplete }) {
                     Your basket is empty
                   </p>
                   <p className="text-[11px] text-gray-400 mt-0.5">
-                    Scan an item or type in the search bar above
+                    Scan an item, search above, or click{" "}
+                    <button
+                      type="button"
+                      onClick={() => openQuickAddDrawer("")}
+                      className="text-indigo-600 font-bold hover:underline"
+                    >
+                      + New Item
+                    </button>
                   </p>
                 </div>
               ) : (
@@ -630,7 +958,6 @@ export default function CompactSalesModal({ onSaleComplete }) {
 
                     {/* Controls Row: Price Override, Direct Quantity Input + Steppers, & Line Total */}
                     <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-gray-100">
-                      {/* Price override */}
                       <div className="flex items-center gap-1.5">
                         <span className="text-[10px] text-gray-400 font-bold uppercase">
                           Price:
@@ -646,7 +973,6 @@ export default function CompactSalesModal({ onSaleComplete }) {
                         />
                       </div>
 
-                      {/* Direct Quantity Input + Increment/Decrement Buttons */}
                       <div className="flex items-center bg-gray-50 border border-gray-200 rounded-lg p-0.5">
                         <button
                           type="button"
@@ -678,7 +1004,6 @@ export default function CompactSalesModal({ onSaleComplete }) {
                         </button>
                       </div>
 
-                      {/* Line Item Total */}
                       <div className="text-right min-w-[70px]">
                         <span className="text-xs font-black text-gray-900 block truncate">
                           {formatNaira(
