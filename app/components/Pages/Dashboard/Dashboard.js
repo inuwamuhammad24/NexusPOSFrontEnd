@@ -30,6 +30,7 @@ import Axios from "axios"
 import StateContext from "../../../StateContext"
 import DispatchContext from "../../../DispatchContext"
 import formatNaira from "../../Reusables/NairaFormatter"
+import NexusDailyBriefing from "../../Reusables/NexusDailyBriefing"
 
 // --- RANGE CONFIGURATION DICTIONARY ---
 const RANGES = {
@@ -354,6 +355,9 @@ export default function DashboardPage() {
           </button>
         </div>
       </div>
+
+      {/* NexusAI Proactive Daily Briefing (Admins & Managers) */}
+      <NexusDailyBriefing />
 
       {/* 2. Non-Destructive Error Banner */}
       {fetchError && (

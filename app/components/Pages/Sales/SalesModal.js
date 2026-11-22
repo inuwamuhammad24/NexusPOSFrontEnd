@@ -180,6 +180,38 @@ export default function CompactSalesModal({ onSaleComplete }) {
     }
   }
 
+  // Hydrate basket when pre-filled by NexusAI Copilot
+  useEffect(() => {
+    const draft = appState.salesDraft
+    if (!draft || !Array.isArray(draft.items) || draft.items.length === 0)
+      return
+
+    if (draft.locationId) {
+      setSelectedLocationId(draft.locationId)
+      localStorage.setItem("locationId", draft.locationId)
+    }
+
+    setInvoice(
+      draft.items.map((item, idx) => ({
+        ...item,
+        tempId: Date.now() + idx + Math.random(),
+      })),
+    )
+
+    if (draft.customer) {
+      setSelectedCustomer(draft.customer)
+    }
+    if (draft.paymentMethod) {
+      setPaymentMethod(draft.paymentMethod)
+    }
+    if (draft.amountPaid !== undefined && draft.amountPaid !== "") {
+      setAmountPaid(String(draft.amountPaid))
+    }
+
+    // Clear draft from global state so re-renders don't overwrite cashier edits
+    appDispatch({ type: "clearSalesDraft" })
+  }, [appState.salesDraft, appDispatch])
+
   // --- 1. FETCH PRIMARY STORE LOCATIONS ---
   useEffect(() => {
     async function fetchLocations() {

@@ -168,6 +168,14 @@ export default function App() {
       case "closeSalesModal":
         draft.isSalesModalOpen = false
         break
+      case "openSalesDraft":
+        draft.isSalesModalOpen = true
+        draft.salesDraft = action.payload
+        return
+
+      case "clearSalesDraft":
+        draft.salesDraft = null
+        return
 
       case "openProductModal":
         draft.isProductModalOpen = true

@@ -27,6 +27,7 @@ import AddLocationModal from "./Pages/Inventory/AddLocationModal"
 import TransferModal from "./Pages/Inventory/TransferModal"
 import ArrivalModal from "./Pages/Inventory/ArrivalModal"
 import ReceiptContainer from "./Pages/Sales/ThermalReceipt"
+import NexusCopilot from "./Reusables/NexusCopilot"
 
 export default function MainLayout() {
   const appState = useContext(StateContext)
@@ -94,6 +95,7 @@ export default function MainLayout() {
           targetStore={appState.activeStoreNode || null}
         />
       )}
+      <NexusCopilot />
 
       <div className="flex h-[100dvh] bg-slate-50 text-gray-900 font-sans antialiased overflow-hidden">
         {/* --- DESKTOP SIDEBAR (Hidden on Mobile) --- */}
