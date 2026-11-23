@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef, useContext } from "react"
 import { Link } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
@@ -22,43 +23,102 @@ import {
   Star,
   ChevronDown,
   Loader2,
+  Mic,
+  Bot,
+  BarChart3,
+  Users,
+  FileText,
+  AlertTriangle,
+  Lightbulb,
 } from "lucide-react"
 import StateContext from "../../StateContext"
 import formatNaira from "../Reusables/NairaFormatter"
 
 // Typing words rotation target
-const ROTATING_WORDS = ["Sales", "Inventory", "Branches", "Staff", "Profits"]
+const ROTATING_WORDS = [
+  "Sales",
+  "Inventory",
+  "Branches",
+  "Voice POS",
+  "Profits",
+]
 
 // Floating notification ticker stream
 const FLOATING_ACTIVITIES = [
   {
+    icon: Mic,
+    title: "NexusAI Voice Draft",
+    desc: "2x Peak Milk · Pre-filled POS",
+    time: "Just now",
+    color: "text-indigo-600 bg-indigo-50",
+  },
+  {
     icon: CheckCircle2,
     title: "Sale Completed",
     desc: "₦45,500 via Transfer",
-    time: "Just now",
+    time: "2m ago",
     color: "text-emerald-600 bg-emerald-50",
   },
   {
-    icon: Package,
-    title: "Stock Updated",
-    desc: "Carton Milk (+12)",
-    time: "2m ago",
-    color: "text-indigo-600 bg-indigo-50",
+    icon: Sparkles,
+    title: "Morning Briefing",
+    desc: "Sales up +18.4% vs yesterday",
+    time: "5m ago",
+    color: "text-purple-600 bg-purple-50",
   },
   {
     icon: Receipt,
     title: "Invoice Printed",
-    desc: "INV-8492 · 58mm Thermal",
-    time: "4m ago",
+    desc: "INV-8492 · 80mm Thermal",
+    time: "8m ago",
     color: "text-blue-600 bg-blue-50",
   },
 ]
 
 const NAV_LINKS = [
+  { href: "#nexus-ai", label: "NexusAI" },
   { href: "#features", label: "Features" },
   { href: "#solutions", label: "Solutions" },
-  { href: "#how-it-works", label: "How It Works" },
   { href: "#pricing", label: "Pricing" },
+]
+
+const AI_CAPABILITIES = [
+  {
+    icon: Mic,
+    badge: "Sales Agent",
+    title: "Voice & Chat POS Pre-Fill",
+    desc: 'Cashiers speak or type naturally—"Sell 2 Peak milk and 1 Indomie carton paid via transfer"—and NexusAI pre-fills the checkout modal instantly for visual confirmation.',
+  },
+  {
+    icon: Sparkles,
+    badge: "Proactive Advisor",
+    title: "Automated Morning Briefings",
+    desc: "Open your dashboard every morning to an executive store pulse comparing today's revenue against yesterday, flagging reorder alerts, and highlighting overdue credit.",
+  },
+  {
+    icon: BarChart3,
+    badge: "Business Intelligence",
+    title: "Instant Period Comparisons",
+    desc: "Compare today, 7-day, and 30-day revenue growth, average basket size, and Cash/POS/Transfer collections in plain Nigerian Naira (₦).",
+  },
+  {
+    icon: Layers,
+    badge: "Inventory Agent",
+    title: "Restock & Slow-Mover Lists",
+    desc: "Detect products below your store's reorder threshold, uncover stock unsold for 30+ days, and generate estimated wholesale purchase lists.",
+  },
+  {
+    icon: Users,
+    badge: "Customer Intelligence",
+    title: "Credit & Retention Insights",
+    desc: "Identify top returning buyers, track customers owing balances against credit limits, and spot inactive accounts before they churn.",
+  },
+  {
+    icon: FileText,
+    badge: "Instant Quotations",
+    title: "Proforma Quotes Without Stock Lock",
+    desc: "Generate itemized customer price quotations with live catalog pricing in seconds—without deducting branch inventory until confirmed.",
+  },
 ]
 
 const TESTIMONIALS = [
@@ -84,6 +144,14 @@ const TESTIMONIALS = [
 
 const FAQS = [
   {
+    q: "How does NexusAI Voice & Chat POS work at the counter?",
+    a: "Cashiers tap the mic or type a natural order like 'Sell 3 Peak milk and 1 Golden Penny spaghetti paid via transfer'. NexusAI matches your live store catalog, checks branch stock, and pre-fills the POS Checkout Modal so the cashier can visually confirm and print the receipt.",
+  },
+  {
+    q: "Can cashiers access sensitive profit or revenue figures through NexusAI?",
+    a: "No. NexusAI enforces strict role-based access control on the backend. Cashiers can only prepare sale drafts, quotations, and stock checks, while revenue comparisons, customer debt ledgers, and daily executive briefings are restricted to Managers and Admins.",
+  },
+  {
     q: "Does NexusPOS work without internet?",
     a: "Yes. Sales and inventory updates are recorded locally at the counter and sync automatically once your connection is back, so a network drop never stops checkout.",
   },
@@ -92,12 +160,8 @@ const FAQS = [
     a: "Yes, you can upgrade your plan at any time and new branches are added immediately. There is no need to migrate data or start a new account.",
   },
   {
-    q: "What happens to my data if I cancel?",
-    a: "You can export your full sales history, inventory records, and customer debt books at any time, including after cancellation, for up to 90 days.",
-  },
-  {
     q: "Do you support printed and digital receipts?",
-    a: "Both. NexusPOS prints to 58mm thermal and A4 printers out of the box, and can send digital copies by SMS or WhatsApp on request.",
+    a: "Both. NexusPOS prints to 58mm/80mm thermal and A4 PDF printers out of the box, and can send digital copies by SMS or WhatsApp on request.",
   },
 ]
 
@@ -206,6 +270,9 @@ export default function HomePage() {
   // --- FLOATING POPUP STATE ENGINE ---
   const [activityIndex, setActivityIndex] = useState(0)
 
+  // --- INTERACTIVE HERO PREVIEW TAB ("dashboard" | "voice") ---
+  const [heroTab, setHeroTab] = useState("voice")
+
   // --- MOBILE NAV STATE ---
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
@@ -253,7 +320,6 @@ export default function HomePage() {
     const limits = plan.limits || {}
     const feats = plan.features || {}
 
-    // Locations limit
     if (limits.locations >= 999) {
       items.push("Unlimited Branch Outlets")
     } else {
@@ -264,14 +330,12 @@ export default function HomePage() {
       )
     }
 
-    // Staff accounts limit
     if (limits.users >= 999) {
       items.push("Unlimited Staff & Cashiers")
     } else {
       items.push(`Up to ${limits.users || 2} Staff Accounts`)
     }
 
-    // Product SKUs limit
     if (limits.products >= 999999) {
       items.push("Unlimited Catalog Products")
     } else {
@@ -280,10 +344,10 @@ export default function HomePage() {
       )
     }
 
-    // Feature toggles
     if (feats.multiLocation) items.push("Multi-Branch Inventory Transfers")
     if (feats.customerCredit) items.push("Customer Debt Recovery Ledger")
-    items.push("58mm Thermal & A4 Print Receipts")
+    items.push("NexusAI Voice POS & Daily Briefings")
+    items.push("58mm/80mm Thermal & A4 Print Receipts")
 
     return items
   }
@@ -444,8 +508,8 @@ export default function HomePage() {
       </header>
 
       <main>
-        {/* 2. Hero Section with Typing Effect */}
-        <section className="pt-36 pb-16 px-6 max-w-7xl mx-auto text-center flex flex-col items-center">
+        {/* 2. Hero Section with Typing Effect + NexusAI Interactive Preview */}
+        <section className="pt-32 sm:pt-36 pb-16 px-6 max-w-7xl mx-auto text-center flex flex-col items-center">
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -457,7 +521,7 @@ export default function HomePage() {
               className="text-indigo-600"
               aria-hidden="true"
             />{" "}
-            Simple tools. Better business.
+            Now Powered by NexusAI Retail Copilot
           </motion.div>
 
           <motion.h1
@@ -468,7 +532,7 @@ export default function HomePage() {
           >
             Run your business smarter. <br />
             <span>Manage your </span>
-            <span className="text-indigo-600 inline-block min-w-[200px] text-left">
+            <span className="text-indigo-600 inline-block min-w-[210px] text-left">
               {displayedText}
               {!reducedMotion && (
                 <span
@@ -487,8 +551,9 @@ export default function HomePage() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="mt-5 text-base sm:text-lg text-gray-600 max-w-2xl font-normal leading-relaxed"
           >
-            Everything you need to handle checkout, real-time inventory, staff
-            price controls, and multiple store locations from one platform.
+            Ring up sales by voice or chat, track real-time stock across
+            branches, reconcile customer credit, and receive proactive morning
+            business briefings—all in one platform.
           </motion.p>
 
           <motion.div
@@ -506,10 +571,11 @@ export default function HomePage() {
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
               <a
-                href="#how-it-works"
-                className="w-full sm:w-auto flex items-center justify-center px-6 py-3.5 rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-700 font-semibold text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                href="#nexus-ai"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-700 font-semibold text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
               >
-                See How It Works
+                <Bot size={16} className="text-indigo-600" aria-hidden="true" />
+                Explore NexusAI
               </a>
             </div>
             <p className="text-xs text-gray-400 font-medium">
@@ -517,7 +583,7 @@ export default function HomePage() {
             </p>
           </motion.div>
 
-          {/* 3. Floating Live-Activity Pill + Dashboard Visual */}
+          {/* 3. Floating Live-Activity Pill + Interactive Dashboard / AI Visual */}
           <motion.div
             initial={{ opacity: 0, y: 35 }}
             animate={{ opacity: 1, y: 0 }}
@@ -536,7 +602,7 @@ export default function HomePage() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -10, scale: 0.95 }}
                     transition={{ duration: 0.3 }}
-                    className="bg-white/95 backdrop-blur-md rounded-2xl p-3 shadow-xl border border-gray-100 flex items-center gap-3 w-60 text-left pointer-events-none"
+                    className="bg-white/95 backdrop-blur-md rounded-2xl p-3 shadow-xl border border-gray-100 flex items-center gap-3 w-64 text-left pointer-events-none"
                   >
                     <div className={`p-2 rounded-xl ${currentActivity.color}`}>
                       <ActivityIcon size={18} />
@@ -559,6 +625,7 @@ export default function HomePage() {
 
             <div className="rounded-3xl p-3 sm:p-4 bg-gradient-to-b from-gray-200 to-gray-100 shadow-2xl border border-gray-200 text-left">
               <div className="bg-white rounded-2xl border border-gray-100 p-5 sm:p-7 space-y-6 overflow-hidden">
+                {/* Mockup Top Bar with Interactive Mode Switcher */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
                   <div className="flex items-center gap-3">
                     <div className="p-2.5 bg-indigo-600 text-white rounded-xl shadow-sm">
@@ -566,103 +633,294 @@ export default function HomePage() {
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-gray-900 leading-tight">
-                        Apex Supermarket & Wholesale
+                        Apex Supermarket &amp; Wholesale
                       </h3>
                       <p className="text-[11px] text-gray-400 font-medium">
                         Main Branch Counter • Live System Sync
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`w-2 h-2 rounded-full bg-emerald-500 ${
-                        reducedMotion ? "" : "animate-pulse"
+
+                  {/* View Switcher Pill */}
+                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
+                    <button
+                      type="button"
+                      onClick={() => setHeroTab("voice")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                        heroTab === "voice"
+                          ? "bg-white text-indigo-700 shadow-sm"
+                          : "text-slate-500 hover:text-slate-800"
                       }`}
-                      aria-hidden="true"
-                    />
-                    <span className="text-xs font-semibold text-gray-600">
-                      Register Online
-                    </span>
+                    >
+                      <Mic size={13} />
+                      <span>NexusAI Voice POS</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHeroTab("dashboard")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                        heroTab === "dashboard"
+                          ? "bg-white text-indigo-700 shadow-sm"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      <TrendingUp size={13} />
+                      <span>Live Telemetry</span>
+                    </button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="p-4 rounded-xl bg-indigo-50/50 border border-indigo-100/60">
-                    <p className="text-xs font-medium text-gray-500">
-                      Today's Revenue
-                    </p>
-                    <h4 className="text-xl sm:text-2xl font-black text-gray-900 mt-1">
-                      <AnimatedNumber value={2450000} prefix="₦" />
-                    </h4>
-                    <p className="text-[11px] text-indigo-600 font-semibold mt-1 flex items-center gap-1">
-                      <ArrowUpRight size={12} aria-hidden="true" /> +14.2% vs
-                      yesterday
-                    </p>
-                  </div>
+                {heroTab === "voice" ? (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                    {/* Left: NexusAI Daily Briefing Card */}
+                    <div className="lg:col-span-6 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+                      <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                        <div className="flex items-center gap-2">
+                          <Sparkles size={15} className="text-indigo-400" />
+                          <span className="text-xs font-extrabold tracking-tight">
+                            NexusAI Daily Briefing
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-bold text-indigo-300 bg-indigo-500/20 px-2 py-0.5 rounded-full">
+                          Executive Pulse
+                        </span>
+                      </div>
 
-                  <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100/60">
-                    <p className="text-xs font-medium text-gray-500">
-                      Net Margin
-                    </p>
-                    <h4 className="text-xl sm:text-2xl font-black text-gray-900 mt-1">
-                      <AnimatedNumber value={840000} prefix="₦" />
-                    </h4>
-                    <p className="text-[11px] text-emerald-600 font-semibold mt-1">
-                      34.2% profit ratio
-                    </p>
-                  </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
+                          <p className="text-[9px] text-slate-400 font-bold uppercase">
+                            Today&apos;s Sales
+                          </p>
+                          <p className="text-sm font-black mt-0.5">₦485,200</p>
+                          <p className="text-[10px] text-emerald-400 font-semibold">
+                            +18.4% vs yest.
+                          </p>
+                        </div>
+                        <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
+                          <p className="text-[9px] text-slate-400 font-bold uppercase">
+                            Inventory
+                          </p>
+                          <p className="text-sm font-black mt-0.5 text-amber-400">
+                            3 Alerts
+                          </p>
+                          <p className="text-[10px] text-slate-300 truncate">
+                            At reorder level
+                          </p>
+                        </div>
+                        <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
+                          <p className="text-[9px] text-slate-400 font-bold uppercase">
+                            Credit Owed
+                          </p>
+                          <p className="text-sm font-black mt-0.5">₦92,000</p>
+                          <p className="text-[10px] text-rose-300">5 debtors</p>
+                        </div>
+                      </div>
 
-                  <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100/60">
-                    <p className="text-xs font-medium text-gray-500">
-                      Invoices Handled
-                    </p>
-                    <h4 className="text-xl sm:text-2xl font-black text-gray-900 mt-1">
-                      <AnimatedNumber value={1284} />
-                    </h4>
-                    <p className="text-[11px] text-blue-600 font-semibold mt-1">
-                      0 cashier override alerts
-                    </p>
-                  </div>
-                </div>
+                      <div className="bg-indigo-500/10 border border-indigo-400/20 rounded-xl p-3 text-xs text-slate-200 space-y-1">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-300 flex items-center gap-1">
+                          <Lightbulb size={12} /> Recommended Next Steps
+                        </p>
+                        <p className="leading-relaxed">
+                          • Restock <strong>Peak Milk Tin</strong> and{" "}
+                          <strong>Dangote Sugar 50kg</strong> before evening
+                          peak hours.
+                        </p>
+                      </div>
+                    </div>
 
-                <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/40 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
-                      <TrendingUp
-                        size={14}
-                        className="text-indigo-600"
-                        aria-hidden="true"
-                      />
-                      Real-time Transaction Pace
-                    </span>
-                    <span className="text-[10px] font-semibold text-gray-400 uppercase">
-                      Diurnal Distribution
-                    </span>
+                    {/* Right: Voice Note to Pre-Filled Checkout Modal */}
+                    <div className="lg:col-span-6 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-3">
+                      <div className="flex justify-end">
+                        <div className="bg-indigo-600 text-white px-3.5 py-2.5 rounded-2xl rounded-br-sm max-w-[90%] shadow-sm">
+                          <p className="text-[10px] uppercase tracking-wider text-indigo-200 font-bold mb-0.5 flex items-center gap-1">
+                            <Mic size={11} /> Voice Note • Cashier
+                          </p>
+                          <p className="text-xs font-medium">
+                            &ldquo;Sell 2 Peak Milk Tin and 1 Golden Penny
+                            Spaghetti for Alhaji Musa paid via Transfer.&rdquo;
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="bg-white border border-gray-200 rounded-xl p-3.5 shadow-sm space-y-2.5 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
+                            <CheckCircle2 size={14} /> Checkout Modal Pre-Filled
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                            Transfer
+                          </span>
+                        </div>
+
+                        <div className="divide-y divide-gray-100">
+                          <div className="py-1.5 flex justify-between">
+                            <span className="font-medium text-gray-800">
+                              2x Peak Evaporated Milk (160g)
+                            </span>
+                            <span className="font-bold text-gray-900">
+                              ₦2,400
+                            </span>
+                          </div>
+                          <div className="py-1.5 flex justify-between">
+                            <span className="font-medium text-gray-800">
+                              1x Golden Penny Spaghetti (500g)
+                            </span>
+                            <span className="font-bold text-gray-900">
+                              ₦1,150
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
+                          <span className="text-[11px] text-gray-500">
+                            Customer: <strong>Alhaji Musa</strong>
+                          </span>
+                          <span className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">
+                            Confirm &amp; Print ₦3,550
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <svg
-                    viewBox="0 0 500 70"
-                    className="w-full h-16 overflow-visible"
-                    role="img"
-                    aria-label="Transaction pace rising through the day"
-                  >
-                    <path
-                      d="M0 55 Q 80 15, 140 40 T 260 15 T 380 45 T 500 20"
-                      fill="none"
-                      stroke="#4F46E5"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="p-4 rounded-xl bg-indigo-50/50 border border-indigo-100/60">
+                        <p className="text-xs font-medium text-gray-500">
+                          Today&apos;s Revenue
+                        </p>
+                        <h4 className="text-xl sm:text-2xl font-black text-gray-900 mt-1">
+                          <AnimatedNumber value={2450000} prefix="₦" />
+                        </h4>
+                        <p className="text-[11px] text-indigo-600 font-semibold mt-1 flex items-center gap-1">
+                          <ArrowUpRight size={12} aria-hidden="true" /> +14.2%
+                          vs yesterday
+                        </p>
+                      </div>
+
+                      <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100/60">
+                        <p className="text-xs font-medium text-gray-500">
+                          Net Margin
+                        </p>
+                        <h4 className="text-xl sm:text-2xl font-black text-gray-900 mt-1">
+                          <AnimatedNumber value={840000} prefix="₦" />
+                        </h4>
+                        <p className="text-[11px] text-emerald-600 font-semibold mt-1">
+                          34.2% profit ratio
+                        </p>
+                      </div>
+
+                      <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100/60">
+                        <p className="text-xs font-medium text-gray-500">
+                          Invoices Handled
+                        </p>
+                        <h4 className="text-xl sm:text-2xl font-black text-gray-900 mt-1">
+                          <AnimatedNumber value={1284} />
+                        </h4>
+                        <p className="text-[11px] text-blue-600 font-semibold mt-1">
+                          0 cashier override alerts
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/40 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
+                          <TrendingUp
+                            size={14}
+                            className="text-indigo-600"
+                            aria-hidden="true"
+                          />
+                          Real-time Transaction Pace
+                        </span>
+                        <span className="text-[10px] font-semibold text-gray-400 uppercase">
+                          Diurnal Distribution
+                        </span>
+                      </div>
+                      <svg
+                        viewBox="0 0 500 70"
+                        className="w-full h-16 overflow-visible"
+                        role="img"
+                        aria-label="Transaction pace rising through the day"
+                      >
+                        <path
+                          d="M0 55 Q 80 15, 140 40 T 260 15 T 380 45 T 500 20"
+                          fill="none"
+                          stroke="#4F46E5"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </motion.div>
         </section>
 
-        {/* 4. Built For Your Business */}
+        {/* 4. NexusAI Six Core Capabilities */}
+        <section
+          id="nexus-ai"
+          className="py-20 bg-slate-900 text-white px-6 border-y border-slate-800"
+        >
+          <div className="max-w-7xl mx-auto space-y-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="max-w-2xl">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-indigo-400 mb-2">
+                  <Sparkles size={14} /> Built-In Retail Intelligence
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                  Six AI Capabilities Working Across Your Store
+                </h2>
+                <p className="text-sm text-slate-300 mt-2 leading-relaxed">
+                  NexusAI calculates figures deterministically from your live
+                  store database and requires human confirmation before any sale
+                  or stock change is committed.
+                </p>
+              </div>
+              <Link
+                to="/register"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition self-start md:self-auto shrink-0"
+              >
+                <span>Try NexusAI Free</span>
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {AI_CAPABILITIES.map(cap => {
+                const Icon = cap.icon
+                return (
+                  <div
+                    key={cap.title}
+                    className="p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-indigo-400/40 transition space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center">
+                        <Icon size={19} aria-hidden="true" />
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-indigo-200">
+                        {cap.badge}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-white">
+                      {cap.title}
+                    </h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {cap.desc}
+                    </p>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Built For Your Business */}
         <section
           id="solutions"
-          className="py-20 bg-gray-50/70 border-y border-gray-100 px-6"
+          className="py-20 bg-gray-50/70 border-b border-gray-100 px-6"
         >
           <div className="max-w-7xl mx-auto space-y-12">
             <div className="text-center max-w-2xl mx-auto">
@@ -680,11 +938,11 @@ export default function HomePage() {
                   <ShoppingBag size={20} aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-bold text-gray-900">
-                  Retail & Boutiques
+                  Retail &amp; Boutiques
                 </h3>
                 <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                  Barcode scanning, instant customer receipts, and accurate
-                  stock ledgers for walk-in transactions.
+                  Barcode scanning, voice-assisted checkout, instant receipts,
+                  and accurate stock ledgers for walk-in transactions.
                 </p>
               </div>
 
@@ -693,7 +951,7 @@ export default function HomePage() {
                   <Store size={20} aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-bold text-gray-900">
-                  Supermarkets & Marts
+                  Supermarkets &amp; Marts
                 </h3>
                 <p className="text-xs text-gray-600 leading-relaxed font-normal">
                   High-speed checkout for thousands of products, multi-cashier
@@ -706,11 +964,11 @@ export default function HomePage() {
                   <Pill size={20} aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-bold text-gray-900">
-                  Pharmacies & Chemists
+                  Pharmacies &amp; Chemists
                 </h3>
                 <p className="text-xs text-gray-600 leading-relaxed font-normal">
                   Strict unit tracking (cartons, cards, individual pieces) and
-                  sales log compliance tracking.
+                  automated low-stock reorder alerts.
                 </p>
               </div>
 
@@ -722,15 +980,15 @@ export default function HomePage() {
                   Wholesale Depots
                 </h3>
                 <p className="text-xs text-gray-600 leading-relaxed font-normal">
-                  Customer debt books, partial payment recovery logs, and
-                  internal warehouse-to-store stock transfers.
+                  Customer debt books, instant proforma quotations, and internal
+                  warehouse-to-store stock transfers.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 5. Core Features */}
+        {/* 6. Core Features */}
         <section
           id="features"
           className="py-24 px-6 max-w-7xl mx-auto space-y-12"
@@ -753,8 +1011,9 @@ export default function HomePage() {
                 Know Where Your Money Goes
               </h3>
               <p className="text-sm text-gray-600 font-normal leading-relaxed">
-                Track sales, card receipts, and bank transfers. Get immediate
-                managerial audit visibility whenever an item price is altered.
+                Track cash sales, POS terminals, and bank transfers. Get
+                immediate managerial audit visibility whenever an item price is
+                altered.
               </p>
             </div>
 
@@ -766,8 +1025,8 @@ export default function HomePage() {
                 Track Stock With Precision
               </h3>
               <p className="text-sm text-gray-600 font-normal leading-relaxed">
-                Know when products run low. Audit arrivals, internal movements,
-                and count variances without closing store operations.
+                Know when products run low or stall. Audit arrivals, internal
+                movements, and count variances without closing store operations.
               </p>
             </div>
 
@@ -786,7 +1045,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 6. How It Works */}
+        {/* 7. How It Works */}
         <section
           id="how-it-works"
           className="py-20 bg-gray-50/70 border-y border-gray-100 px-6"
@@ -810,8 +1069,8 @@ export default function HomePage() {
                   Create your store account
                 </h3>
                 <p className="text-sm text-gray-600 font-normal leading-relaxed">
-                  Add your business name, set up user logins for your cashiers,
-                  and define basic currency parameters.
+                  Add your business name, set up role-based logins for your
+                  cashiers and managers, and configure reorder thresholds.
                 </p>
               </div>
 
@@ -823,8 +1082,8 @@ export default function HomePage() {
                   Add your product inventory
                 </h3>
                 <p className="text-sm text-gray-600 font-normal leading-relaxed">
-                  Quickly add stock items, set your selling prices, carton
-                  ratios, and register initial counts.
+                  Quickly add stock items, set selling prices, carton ratios,
+                  and register initial counts across your branches.
                 </p>
               </div>
 
@@ -833,18 +1092,18 @@ export default function HomePage() {
                   Step 03
                 </span>
                 <h3 className="text-base font-bold text-gray-900 pt-1">
-                  Start processing sales
+                  Sell faster with NexusAI
                 </h3>
                 <p className="text-sm text-gray-600 font-normal leading-relaxed">
-                  Collect payments, issue print receipts via thermal paper, and
-                  monitor profits from anywhere.
+                  Process sales by tap, barcode, or voice note, print thermal/A4
+                  receipts, and review daily AI briefings from anywhere.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 7. Social Proof */}
+        {/* 8. Social Proof */}
         <section className="py-20 px-6 max-w-7xl mx-auto">
           <div className="text-center max-w-xl mx-auto mb-14">
             <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">
@@ -906,7 +1165,7 @@ export default function HomePage() {
                   ))}
                 </div>
                 <p className="text-sm text-gray-700 leading-relaxed font-normal">
-                  "{t.quote}"
+                  &ldquo;{t.quote}&rdquo;
                 </p>
                 <div>
                   <p className="text-sm font-bold text-gray-900">{t.name}</p>
@@ -917,7 +1176,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 8. DYNAMIC DATABASE PRICING SECTION */}
+        {/* 9. DYNAMIC DATABASE PRICING SECTION */}
         <section id="pricing" className="py-24 px-6 max-w-7xl mx-auto">
           <div className="text-center max-w-xl mx-auto mb-16">
             <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">
@@ -927,7 +1186,8 @@ export default function HomePage() {
               Simple plans for every stage
             </p>
             <p className="text-xs text-gray-500 mt-2 font-medium">
-              Every plan includes a 14-day free trial. No card required upfront.
+              Every plan includes a 14-day free trial and NexusAI Copilot. No
+              card required upfront.
             </p>
           </div>
 
@@ -1054,7 +1314,7 @@ export default function HomePage() {
           )}
         </section>
 
-        {/* 9. FAQ */}
+        {/* 10. FAQ */}
         <section className="py-20 px-6 max-w-3xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">
@@ -1113,7 +1373,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 10. Bottom Conversion Call to Action */}
+        {/* 11. Bottom Conversion Call to Action */}
         <section className="py-20 px-6 text-center max-w-4xl mx-auto">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
             Ready to run your store with confidence?
@@ -1133,7 +1393,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      {/* 11. Footer */}
+      {/* 12. Footer */}
       <footer className="border-t border-gray-100 py-8 px-6 text-center text-xs text-gray-500 font-medium">
         NexusPOS • Developed by Nexus Point Innovation
       </footer>
