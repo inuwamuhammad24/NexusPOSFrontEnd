@@ -65,6 +65,9 @@ function RoleRoute({ userRole, allowedRoles, children }) {
 export default function App() {
   const initialState = {
     isSalesModalOpen: false,
+    salesDraft: null,
+    isCustomerModalOpen: false,
+    customerDraft: null,
     isProductModalOpen: false,
     isArrivalModalOpen: false,
     isTransferModalOpen: false,
@@ -176,6 +179,20 @@ export default function App() {
       case "clearSalesDraft":
         draft.salesDraft = null
         return
+      case "openCustomerModal":
+        draft.isCustomerModalOpen = true
+        break
+      case "closeCustomerModal":
+        draft.isCustomerModalOpen = false
+        draft.customerDraft = null
+        break
+      case "openCustomerDraft":
+        draft.isCustomerModalOpen = true
+        draft.customerDraft = action.payload
+        break
+      case "clearCustomerDraft":
+        draft.customerDraft = null
+        break
 
       case "openProductModal":
         draft.isProductModalOpen = true

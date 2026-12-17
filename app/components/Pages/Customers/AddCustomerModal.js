@@ -1,4 +1,5 @@
-import React, { useContext, useState } from "react"
+// components/Pages/Customers/AddCustomerModal.js
+import React, { useContext, useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   X,
@@ -11,6 +12,7 @@ import {
   CreditCard,
   Info,
   Loader2,
+  Sparkles,
 } from "lucide-react"
 import Axios from "axios"
 import StateContext from "../../../StateContext"
@@ -31,12 +33,32 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
   const [formData, setFormData] = useState(INITIAL_FORM)
   const [isSaving, setIsSaving] = useState(false)
 
+  // Hydrate form fields when opened via NexusAI draft
+  useEffect(() => {
+    if (isOpen && appState.customerDraft) {
+      setFormData({
+        name:
+          appState.customerDraft.name || appState.customerDraft.fullName || "",
+        email: appState.customerDraft.email || "",
+        phone: appState.customerDraft.phone || "",
+        address: appState.customerDraft.address || "",
+        creditLimit:
+          appState.customerDraft.creditLimit !== undefined
+            ? String(appState.customerDraft.creditLimit)
+            : "",
+      })
+    } else if (!isOpen) {
+      setFormData(INITIAL_FORM)
+    }
+  }, [isOpen, appState.customerDraft])
+
   if (!isOpen) return null
 
   const resetAndClose = () => {
     setFormData(INITIAL_FORM)
     setIsSaving(false)
-    onClose()
+    appDispatch({ type: "clearCustomerDraft" })
+    if (typeof onClose === "function") onClose()
   }
 
   const handleSubmit = async e => {
@@ -58,7 +80,7 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
 
     try {
       const payload = {
-        token, // Required for storeGuard -> req.storeId
+        token,
         name: formData.name.trim(),
         fullName: formData.name.trim(),
         email: formData.email.trim(),
@@ -86,7 +108,6 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
           },
         })
 
-        // Notify parent CustomerPage to refresh telemetry & customer table
         if (typeof onSuccess === "function") {
           onSuccess(response.data)
         }
@@ -133,9 +154,16 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
                 <UserPlus size={18} />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-gray-900 tracking-tight uppercase">
-                  Register Customer
-                </h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-bold text-gray-900 tracking-tight uppercase">
+                    Register Customer
+                  </h2>
+                  {appState.customerDraft && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">
+                      <Sparkles size={10} /> AI Pre-Filled
+                    </span>
+                  )}
+                </div>
                 <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mt-0.5">
                   Account Onboarding & Credit Setup
                 </p>

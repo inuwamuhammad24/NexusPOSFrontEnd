@@ -184,6 +184,21 @@ export default function NexusCopilot() {
         })
         setIsOpen(false)
       }
+      if (action?.type === "OPEN_SALES_DRAFT" && action.payload) {
+        appDispatch({
+          type: "openSalesDraft",
+          payload: action.payload,
+        })
+        setIsOpen(false)
+      }
+
+      if (action?.type === "OPEN_CUSTOMER_DRAFT" && action.payload) {
+        appDispatch({
+          type: "openCustomerDraft",
+          payload: action.payload,
+        })
+        setIsOpen(false)
+      }
     } catch (err) {
       setMessages(prev => [
         ...prev,

@@ -28,6 +28,7 @@ import TransferModal from "./Pages/Inventory/TransferModal"
 import ArrivalModal from "./Pages/Inventory/ArrivalModal"
 import ReceiptContainer from "./Pages/Sales/ThermalReceipt"
 import NexusCopilot from "./Reusables/NexusCopilot"
+import AddCustomerModal from "./Pages/Customers/AddCustomerModal" // Import the AddCustomerModal component
 
 export default function MainLayout() {
   const appState = useContext(StateContext)
@@ -74,7 +75,6 @@ export default function MainLayout() {
       {appState.isReceiptOpen && <ReceiptContainer />}
       {appState.flashMessage?.isFlashMessageOpen && <FlashMessages />}
       {appState.isProductModalOpen && <AddProductModal />}
-
       {appState.isLocationModalOpen && (
         <AddLocationModal
           isOpen={appState.isLocationModalOpen}
@@ -95,8 +95,13 @@ export default function MainLayout() {
           targetStore={appState.activeStoreNode || null}
         />
       )}
+      {appState.isCustomerModalOpen && (
+        <AddCustomerModal
+          isOpen={appState.isCustomerModalOpen}
+          onClose={() => appDispatch({ type: "closeCustomerModal" })}
+        />
+      )}
       <NexusCopilot />
-
       <div className="flex h-[100dvh] bg-slate-50 text-gray-900 font-sans antialiased overflow-hidden">
         {/* --- DESKTOP SIDEBAR (Hidden on Mobile) --- */}
         <aside className="hidden md:flex w-64 bg-white border-r border-gray-200/80 flex-col justify-between shrink-0 z-20">
@@ -289,9 +294,9 @@ export default function MainLayout() {
             </button>
 
             <BottomNavItem
-              to="/inventory"
-              icon={<TableProperties size={18} />}
-              label="Stock"
+              to="/customers"
+              icon={<Users size={18} />}
+              label="Customers"
             />
             <button
               type="button"
@@ -304,7 +309,6 @@ export default function MainLayout() {
           </nav>
         </div>
       </div>
-
       {/* --- MOBILE SLIDE-OUT DRAWER --- */}
       <AnimatePresence>
         {mobileMenuOpen && (
